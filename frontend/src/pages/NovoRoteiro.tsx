@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { TopBar } from '../components/layout/TopBar';
+import { CasoTesteCard } from '../components/CasoTesteCard';
 import api from '../services/api';
 import { Sparkles, Copy, Download, Check, AlertTriangle, Loader2, ShieldCheck, ShieldAlert, ShieldX, Trash2, Plus, Save, Settings2, RotateCw } from 'lucide-react';
 
@@ -422,13 +423,6 @@ function AbaAnalise({ analise }: { analise: AnaliseHU }) {
     </div>
   );
 
-  const corFluxo = (fluxo: string) => {
-    const f = fluxo.toLowerCase();
-    if (f.includes('negativ')) return 'bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400 ring-red-200 dark:ring-red-500/30';
-    if (f.includes('alternativ')) return 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 ring-amber-200 dark:ring-amber-500/30';
-    return 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-emerald-200 dark:ring-emerald-500/30';
-  };
-
   return (
     <div className="p-6">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8">
@@ -452,29 +446,7 @@ function AbaAnalise({ analise }: { analise: AnaliseHU }) {
         </h4>
         <div className="space-y-3">
           {analise.casos_teste.map((ct) => (
-            <div key={ct.id} className="rounded-lg border border-slate-200 dark:border-slate-800 p-4">
-              <div className="flex items-center gap-2 mb-2 flex-wrap">
-                <span className="text-xs font-bold text-brand-700 dark:text-brand-400">{ct.id}</span>
-                <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ring-1 ${corFluxo(ct.fluxo)}`}>
-                  {ct.fluxo}
-                </span>
-              </div>
-              <p className="text-sm font-medium text-slate-900 dark:text-slate-100 mb-3">{ct.titulo}</p>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1.5">Passos</p>
-                  <ul className="space-y-1">
-                    {ct.passos.map((p, i) => <li key={i} className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">{p}</li>)}
-                  </ul>
-                </div>
-                <div>
-                  <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1.5">Resultado esperado</p>
-                  <ul className="space-y-1">
-                    {ct.resultado_esperado.map((r, i) => <li key={i} className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">{r}</li>)}
-                  </ul>
-                </div>
-              </div>
-            </div>
+            <CasoTesteCard key={ct.id} caso={ct} />
           ))}
         </div>
       </div>
