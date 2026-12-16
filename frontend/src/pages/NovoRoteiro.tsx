@@ -19,6 +19,10 @@ interface AnaliseHU {
   nome_historia: string;
   link_hu: string;
   link_sistema: string;
+  usuario_senha?: string;
+  tipo_demanda?: string;
+  tipo_demanda_outros?: string;
+  tipo_teste_sugerido?: string;
   objetivo: string;
   pre_condicao: string;
   cenarios_hu: string[];
@@ -65,6 +69,7 @@ interface AnalyzeResponse {
 interface MetaEditavel {
   usuario_senha: string;
   tipo_demanda: string;
+  tipo_demanda_outros: string;
   tipo_teste: string;
 }
 
@@ -80,6 +85,7 @@ const HU_VAZIA: AnaliseHU = {
 const META_VAZIA: MetaEditavel = {
   usuario_senha: '',
   tipo_demanda: '',
+  tipo_demanda_outros: '',
   tipo_teste: '',
 };
 
@@ -142,9 +148,10 @@ export function NovoRoteiro() {
     try {
       const r = await api.post<AnalyzeResponse>('/api/v1/analyze', { texto: hu });
       setMeta({
-        usuario_senha: (r.data.analise as AnaliseHU & { usuario_senha?: string }).usuario_senha || '',
-        tipo_demanda: (r.data.analise as AnaliseHU & { tipo_demanda?: string }).tipo_demanda || '',
-        tipo_teste: (r.data.analise as AnaliseHU & { tipo_teste_sugerido?: string }).tipo_teste_sugerido || '',
+        usuario_senha: r.data.analise.usuario_senha || '',
+        tipo_demanda: r.data.analise.tipo_demanda || '',
+        tipo_demanda_outros: r.data.analise.tipo_demanda_outros || '',
+        tipo_teste: r.data.analise.tipo_teste_sugerido || '',
       });
       setResposta(r.data);
       setAba('analise');
@@ -543,6 +550,17 @@ function AbaConfigurar({
               <option value="Outros">Outros, especificar</option>
             </select>
           </Field>
+          {meta.tipo_demanda === 'Outros' && (
+            <Field label="Especifique o tipo de demanda">
+              <input
+                type="text"
+                className={inputCls}
+                value={meta.tipo_demanda_outros}
+                onChange={(e) => onChangeMeta('tipo_demanda_outros', e.target.value)}
+                placeholder="Descreva a demanda"
+              />
+            </Field>
+          )}
           <Field label="Tipo de Teste">
             <select
               className={inputCls}
