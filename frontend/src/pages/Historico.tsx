@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { TopBar } from '../components/layout/TopBar';
 import api from '../services/api';
-import { History, FileText, Trash2, ArrowRight, Loader2, ShieldCheck, ShieldAlert, ShieldX, Search } from 'lucide-react';
+import { History, FileText, Trash2, Loader2, ShieldCheck, ShieldAlert, ShieldX, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 interface HistoricoItem {
