@@ -1,3 +1,5 @@
+import logging
+
 from app.ai import GroqProvider
 from app.schemas.roteiro import AnalyzeResponse, AnaliseHU, CasoTeste
 from app.generators.jira_generator import gerar_jira_wiki
@@ -6,22 +8,27 @@ from app.rules.validator import validar
 from app.utils import extrair_json, remover_cts_duplicados, para_string
 
 
+logger = logging.getLogger(__name__)
+
+
 class AnalyzerService:
     def __init__(self, provider: GroqProvider = None):
-        self.provider = provider or GroqProvider()
+        self.provider = provider
 
     async def analyze_hu(self, texto: str) -> AnalyzeResponse:
         prompt = self._montar_prompt(texto)
 
         try:
-            resposta_ia = await self.provider.generate_response(prompt)
+            provider = self.provider or GroqProvider()
+            resposta_ia = await provider.generate_response(prompt)
             dados = extrair_json(resposta_ia)
 
             if not dados:
+                logger.warning("A IA retornou conteúdo que não pôde ser interpretado como JSON.")
                 return AnalyzeResponse(
                     analise=AnaliseHU(),
                     quantidade_palavras=len(texto.split()),
-                    erro="A IA não retornou um JSON válido. Resposta bruta: " + resposta_ia[:500]
+                    erro="A IA não retornou uma resposta estruturada válida. Revise a HU e tente novamente.",
                 )
 
             casos_teste = []
@@ -72,13 +79,12 @@ class AnalyzerService:
                 validacao=resultado_validacao,
             )
 
-        except Exception as e:
-            import traceback
-            traceback.print_exc()
+        except Exception:
+            logger.exception("Erro interno ao processar a História de Usuário.")
             return AnalyzeResponse(
                 analise=AnaliseHU(),
                 quantidade_palavras=0,
-                erro=f"Erro ao processar com IA: {type(e).__name__} - {repr(e)}"
+                erro="Não foi possível processar a HU no momento. Verifique a configuração da IA e tente novamente.",
             )
 
     def _montar_prompt(self, texto: str) -> str:
@@ -151,7 +157,7 @@ REGRA Nº4 — CAPITALIZAÇÃO E FORMATAÇÃO
 - Passos começam com "Dado que", "E", "Quando".
 - Resultados começam com "Então", "E".
 - "Então" NUNCA aparece em Passos.
-- Listas em tópicos viram texto em linha única separado por vírgula.
+- Listas em tópicos viram texto em linha única separado por vírgulas.
 - Se a HU já tem o cenário, COPIE fielmente (não reescreva).
 
 ═══════════════════════════════════════════════

@@ -22,12 +22,10 @@ def _aplicar_negrito(texto: str) -> str:
     """
     texto = texto.strip()
 
-    # Ordem importa: verifica os mais longos primeiro
     for kw in ["Dado que", "Quando", "Então"]:
         if texto.startswith(kw + " "):
             return f"*{kw}*" + texto[len(kw):]
 
-    # "E" só vale se for a palavra isolada (seguida de espaço ou fim)
     if texto == "E" or texto.startswith("E "):
         return "*E*" + texto[1:]
 
@@ -68,8 +66,6 @@ def _formatar_linhas(linhas: list, separador_final: str) -> str:
         ultima = (i == len(processadas) - 1)
 
         if ultima:
-            # Última linha: aplica separador_final (ponto, geralmente)
-            # Se termina em ':' não coloca ponto, senão fica "::."
             if linha_limpa.endswith(":"):
                 saida += linha_limpa + separador_final
             elif linha_limpa.endswith((".", "!", "?")):
@@ -77,8 +73,6 @@ def _formatar_linhas(linhas: list, separador_final: str) -> str:
             else:
                 saida += linha_limpa + separador_final
         else:
-            # Linha intermediária: aplica vírgula
-            # Se termina em ':' → NÃO coloca vírgula (evita "':,'")
             if linha_limpa.endswith(":"):
                 saida += linha_limpa + "\n"
             else:
@@ -107,18 +101,20 @@ def gerar_jira_wiki(analise: AnaliseHU, meta: dict = None) -> str:
     meta = meta or {}
     num_cts = len(analise.casos_teste)
 
-    # === Identificação ===
     identificacao = _sanitizar_para_celula(analise.identificacao_alm) or "(a preencher)"
     link_hu = _sanitizar_para_celula(analise.link_hu) or "(a preencher)"
     link_sistema = _sanitizar_para_celula(analise.link_sistema) or "(a preencher)"
-    usuario_senha = _sanitizar_para_celula(meta.get("usuario_senha", "(a preencher)"))
+    usuario_senha = _sanitizar_para_celula(
+        meta.get("usuario_senha") or analise.usuario_senha or "(a preencher)"
+    )
 
     objetivo_sanit = _sanitizar_para_celula(analise.objetivo, max_len=1000)
     pre_cond_sanit = _capitalizar(_sanitizar_para_celula(analise.pre_condicao, max_len=500))
 
-    # Tipo de Demanda
-    tipo_demanda = meta.get("tipo_demanda", "Nova funcionalidade")
-    tipo_demanda_outros = _sanitizar_para_celula(meta.get("tipo_demanda_outros", ""))
+    tipo_demanda = meta.get("tipo_demanda") or analise.tipo_demanda or "Nova funcionalidade"
+    tipo_demanda_outros = _sanitizar_para_celula(
+        meta.get("tipo_demanda_outros") or analise.tipo_demanda_outros or ""
+    )
     td_melhoria = "(/)" if tipo_demanda == "Melhoria" else "(x)"
     td_nova = "(/)" if tipo_demanda == "Nova funcionalidade" else "(x)"
     td_outros_marcado = "(/)" if tipo_demanda == "Outros" else "(x)"
@@ -127,7 +123,6 @@ def gerar_jira_wiki(analise: AnaliseHU, meta: dict = None) -> str:
     else:
         td_outros_txt = f"{td_outros_marcado} Outros, especificar"
 
-    # Tipo de Teste
     tipo_teste_ativo = meta.get("tipo_teste") or analise.tipo_teste_sugerido or "Funcional"
     partes_teste = []
     for t in TIPOS_TESTE:

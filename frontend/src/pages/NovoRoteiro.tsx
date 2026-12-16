@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { TopBar } from '../components/layout/TopBar';
+import { CasoTesteCard } from '../components/CasoTesteCard';
 import api from '../services/api';
 import { Sparkles, Copy, Download, Check, AlertTriangle, Loader2, ShieldCheck, ShieldAlert, ShieldX, Trash2, Plus, Save, Settings2, RotateCw } from 'lucide-react';
 
@@ -17,6 +19,10 @@ interface AnaliseHU {
   nome_historia: string;
   link_hu: string;
   link_sistema: string;
+  usuario_senha?: string;
+  tipo_demanda?: string;
+  tipo_demanda_outros?: string;
+  tipo_teste_sugerido?: string;
   objetivo: string;
   pre_condicao: string;
   cenarios_hu: string[];
@@ -63,6 +69,7 @@ interface AnalyzeResponse {
 interface MetaEditavel {
   usuario_senha: string;
   tipo_demanda: string;
+  tipo_demanda_outros: string;
   tipo_teste: string;
 }
 
@@ -76,9 +83,10 @@ const HU_VAZIA: AnaliseHU = {
 };
 
 const META_VAZIA: MetaEditavel = {
-  usuario_senha: '(a preencher)',
-  tipo_demanda: 'Nova funcionalidade',
-  tipo_teste: 'Funcional',
+  usuario_senha: '',
+  tipo_demanda: '',
+  tipo_demanda_outros: '',
+  tipo_teste: '',
 };
 
 const TIPOS_TESTE = [
@@ -104,7 +112,9 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 export function NovoRoteiro() {
-  const [hu, setHu] = useState('');
+  const location = useLocation();
+  const templateTexto = (location.state as { templateTexto?: string } | null)?.templateTexto;
+  const [hu, setHu] = useState(templateTexto || '');
   const [resposta, setResposta] = useState<AnalyzeResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [aplicando, setAplicando] = useState(false);
@@ -113,12 +123,16 @@ export function NovoRoteiro() {
   const [editavel, setEditavel] = useState<AnaliseHU | null>(null);
   const [meta, setMeta] = useState<MetaEditavel>(META_VAZIA);
   const [sujo, setSujo] = useState(false);
+  const [erroAcao, setErroAcao] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (templateTexto) setHu(templateTexto);
+  }, [templateTexto]);
 
   useEffect(() => {
     if (resposta && !resposta.erro) {
       setEditavel(JSON.parse(JSON.stringify(resposta.analise)));
-      setMeta(META_VAZIA);
       setSujo(false);
     }
   }, [resposta]);
@@ -127,11 +141,18 @@ export function NovoRoteiro() {
     e.preventDefault();
     if (!hu.trim()) return;
     setLoading(true);
+    setErroAcao('');
     setResposta(null);
     setEditavel(null);
     setSujo(false);
     try {
       const r = await api.post<AnalyzeResponse>('/api/v1/analyze', { texto: hu });
+      setMeta({
+        usuario_senha: r.data.analise.usuario_senha || '',
+        tipo_demanda: r.data.analise.tipo_demanda || '',
+        tipo_demanda_outros: r.data.analise.tipo_demanda_outros || '',
+        tipo_teste: r.data.analise.tipo_teste_sugerido || '',
+      });
       setResposta(r.data);
       setAba('analise');
     } catch {
@@ -154,6 +175,7 @@ export function NovoRoteiro() {
     setMeta(META_VAZIA);
     setCopiado(false);
     setSujo(false);
+    setErroAcao('');
     setAba('analise');
     setTimeout(() => textareaRef.current?.focus(), 50);
   };
@@ -171,6 +193,7 @@ export function NovoRoteiro() {
   const aplicarAlteracoes = async () => {
     if (!editavel || !resposta) return;
     setAplicando(true);
+    setErroAcao('');
     try {
       const r = await api.post<AnalyzeResponse>('/api/v1/regenerate', {
         analise: editavel,
@@ -180,7 +203,7 @@ export function NovoRoteiro() {
       setResposta(r.data);
       setSujo(false);
     } catch {
-      alert('Erro ao regerar os formatos.');
+      setErroAcao('Não foi possível regerar os formatos. Verifique sua conexão e tente novamente.');
     } finally {
       setAplicando(false);
     }
@@ -234,7 +257,7 @@ export function NovoRoteiro() {
     <>
       <TopBar title="Novo roteiro" subtitle="Cole a HU e gere o roteiro de testes" />
 
-      <main className="flex-1 overflow-auto p-8">
+      <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
         <div className="max-w-5xl mx-auto space-y-6">
 
           <form onSubmit={handleSubmit} className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden transition-colors">
@@ -284,6 +307,8 @@ export function NovoRoteiro() {
               </button>
             </div>
           </form>
+
+          {erroAcao && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{erroAcao}</p>}
 
           {resposta?.erro && (
             <div className="flex items-start gap-3 p-4 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 rounded-xl">
@@ -409,13 +434,6 @@ function AbaAnalise({ analise }: { analise: AnaliseHU }) {
     </div>
   );
 
-  const corFluxo = (fluxo: string) => {
-    const f = fluxo.toLowerCase();
-    if (f.includes('negativ')) return 'bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400 ring-red-200 dark:ring-red-500/30';
-    if (f.includes('alternativ')) return 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 ring-amber-200 dark:ring-amber-500/30';
-    return 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-emerald-200 dark:ring-emerald-500/30';
-  };
-
   return (
     <div className="p-6">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8">
@@ -439,29 +457,7 @@ function AbaAnalise({ analise }: { analise: AnaliseHU }) {
         </h4>
         <div className="space-y-3">
           {analise.casos_teste.map((ct) => (
-            <div key={ct.id} className="rounded-lg border border-slate-200 dark:border-slate-800 p-4">
-              <div className="flex items-center gap-2 mb-2 flex-wrap">
-                <span className="text-xs font-bold text-brand-700 dark:text-brand-400">{ct.id}</span>
-                <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ring-1 ${corFluxo(ct.fluxo)}`}>
-                  {ct.fluxo}
-                </span>
-              </div>
-              <p className="text-sm font-medium text-slate-900 dark:text-slate-100 mb-3">{ct.titulo}</p>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1.5">Passos</p>
-                  <ul className="space-y-1">
-                    {ct.passos.map((p, i) => <li key={i} className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">{p}</li>)}
-                  </ul>
-                </div>
-                <div>
-                  <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1.5">Resultado esperado</p>
-                  <ul className="space-y-1">
-                    {ct.resultado_esperado.map((r, i) => <li key={i} className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">{r}</li>)}
-                  </ul>
-                </div>
-              </div>
-            </div>
+            <CasoTesteCard key={ct.id} caso={ct} />
           ))}
         </div>
       </div>
@@ -551,9 +547,20 @@ function AbaConfigurar({
             >
               <option value="Nova funcionalidade">Nova funcionalidade</option>
               <option value="Melhoria">Melhoria</option>
-              <option value="Outros, especificar">Outros, especificar</option>
+              <option value="Outros">Outros, especificar</option>
             </select>
           </Field>
+          {meta.tipo_demanda === 'Outros' && (
+            <Field label="Especifique o tipo de demanda">
+              <input
+                type="text"
+                className={inputCls}
+                value={meta.tipo_demanda_outros}
+                onChange={(e) => onChangeMeta('tipo_demanda_outros', e.target.value)}
+                placeholder="Descreva a demanda"
+              />
+            </Field>
+          )}
           <Field label="Tipo de Teste">
             <select
               className={inputCls}

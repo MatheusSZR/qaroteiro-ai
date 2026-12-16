@@ -1,4 +1,4 @@
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, field_validator, Field
 from typing import List, Optional, Any, Dict
 
 
@@ -45,7 +45,7 @@ class AnaliseHU(BaseModel):
     usuario_senha: str = ""
     tipo_demanda: str = "Nova funcionalidade"
     tipo_demanda_outros: str = ""
-    tipo_teste_sugerido: str = "Funcional"       # ← campo adicionado
+    tipo_teste_sugerido: str = "Funcional"
     objetivo: str = "N/A"
     pre_condicao: str = "N/A"
     cenarios_hu: List[str] = []
@@ -90,14 +90,14 @@ class HistoricoDetalhe(BaseModel):
 
 class ConfiguracaoResponse(BaseModel):
     modelo: str = "openai/gpt-oss-120b"
-    temperatura: float = 0.1
-    max_tokens: int = 8000
+    temperatura: float = Field(default=0.1, ge=0, le=1)
+    max_tokens: int = Field(default=8000, gt=0)
 
 
 class ConfiguracaoUpdate(BaseModel):
     modelo: Optional[str] = None
-    temperatura: Optional[float] = None
-    max_tokens: Optional[int] = None
+    temperatura: Optional[float] = Field(default=None, ge=0, le=1)
+    max_tokens: Optional[int] = Field(default=None, gt=0)
 
 
 class RegenerateInput(BaseModel):

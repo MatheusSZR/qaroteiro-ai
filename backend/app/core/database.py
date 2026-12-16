@@ -27,5 +27,5 @@ def get_db():
 
 
 def criar_tabelas():
-    from app.models import roteiro, configuracao  # noqa: F401
+    from app.models import roteiro, configuracao, template  # noqa: F401
     Base.metadata.create_all(bind=engine)
