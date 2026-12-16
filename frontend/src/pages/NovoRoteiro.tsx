@@ -127,7 +127,6 @@ export function NovoRoteiro() {
   useEffect(() => {
     if (resposta && !resposta.erro) {
       setEditavel(JSON.parse(JSON.stringify(resposta.analise)));
-      setMeta(META_VAZIA);
       setSujo(false);
     }
   }, [resposta]);
@@ -142,6 +141,11 @@ export function NovoRoteiro() {
     setSujo(false);
     try {
       const r = await api.post<AnalyzeResponse>('/api/v1/analyze', { texto: hu });
+      setMeta({
+        usuario_senha: (r.data.analise as AnaliseHU & { usuario_senha?: string }).usuario_senha || '',
+        tipo_demanda: (r.data.analise as AnaliseHU & { tipo_demanda?: string }).tipo_demanda || '',
+        tipo_teste: (r.data.analise as AnaliseHU & { tipo_teste_sugerido?: string }).tipo_teste_sugerido || '',
+      });
       setResposta(r.data);
       setAba('analise');
     } catch {
@@ -536,7 +540,7 @@ function AbaConfigurar({
             >
               <option value="Nova funcionalidade">Nova funcionalidade</option>
               <option value="Melhoria">Melhoria</option>
-              <option value="Outros, especificar">Outros, especificar</option>
+              <option value="Outros">Outros, especificar</option>
             </select>
           </Field>
           <Field label="Tipo de Teste">
