@@ -13,13 +13,14 @@ logger = logging.getLogger(__name__)
 
 class AnalyzerService:
     def __init__(self, provider: GroqProvider = None):
-        self.provider = provider or GroqProvider()
+        self.provider = provider
 
     async def analyze_hu(self, texto: str) -> AnalyzeResponse:
         prompt = self._montar_prompt(texto)
 
         try:
-            resposta_ia = await self.provider.generate_response(prompt)
+            provider = self.provider or GroqProvider()
+            resposta_ia = await provider.generate_response(prompt)
             dados = extrair_json(resposta_ia)
 
             if not dados:
