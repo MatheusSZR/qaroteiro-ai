@@ -56,7 +56,7 @@ def _formatar_link(url: str, texto: str = "") -> str:
 
 def _formatar_linhas_dokuwiki(linhas: list, separador_final: str) -> str:
     """
-    Junta linhas com ' \\\\ ' (quebra DokuWiki).
+    Junta linhas com ' \\ ' (quebra DokuWiki).
     Corrige bug de vírgula duplicada após ':' e de falta de espaço em '**E**m'.
     """
     if not linhas:
@@ -78,9 +78,9 @@ def _formatar_linhas_dokuwiki(linhas: list, separador_final: str) -> str:
                 saida += linha_limpa + separador_final
         else:
             if linha_limpa.endswith(":"):
-                saida += linha_limpa + " \\\\ "
+                saida += linha_limpa + " \\ "
             else:
-                saida += linha_limpa.rstrip(".,;") + ", \\\\ "
+                saida += linha_limpa.rstrip(".,;") + ", \\ "
 
     return saida
 
@@ -102,27 +102,36 @@ def _gerar_ct_dokuwiki(ct: CasoTeste, idx: int) -> str:
 
 
 def gerar_dokuwiki(analise: AnaliseHU, meta: dict = None) -> str:
+    meta = meta or {}
     num_cts = len(analise.casos_teste)
 
     identificacao = _sanitizar(analise.identificacao_alm) or "(a preencher)"
     link_hu = _formatar_link(analise.link_hu)
     link_sistema = _formatar_link(analise.link_sistema)
-    usuario_senha = _sanitizar(analise.usuario_senha) or "(a preencher)"
+    usuario_senha = _sanitizar(
+        meta.get("usuario_senha") or analise.usuario_senha or "(a preencher)"
+    )
     objetivo = _sanitizar(analise.objetivo, max_len=1000)
     pre_condicao = _capitalizar(_sanitizar(analise.pre_condicao, max_len=500))
 
-    # Tipo de Demanda
-    tipo_demanda = (analise.tipo_demanda or "Nova funcionalidade").strip()
+    tipo_demanda = (
+        meta.get("tipo_demanda") or analise.tipo_demanda or "Nova funcionalidade"
+    ).strip()
     if tipo_demanda == "Outros":
-        extra = _sanitizar(analise.tipo_demanda_outros or "")
+        extra = _sanitizar(
+            meta.get("tipo_demanda_outros") or analise.tipo_demanda_outros or ""
+        )
         tipo_demanda_txt = f"Outros, especificar: {extra}" if extra else "Outros, especificar"
     else:
         tipo_demanda_txt = tipo_demanda
 
-       # Tipo de Teste
-    tipo_teste = (analise.tipo_teste_sugerido or "Funcional").strip()
+    tipo_teste = (
+        meta.get("tipo_teste") or analise.tipo_teste_sugerido or "Funcional"
+    ).strip()
 
-    cts = "\n\n".join(_gerar_ct_dokuwiki(ct, i + 1) for i, ct in enumerate(analise.casos_teste))
+    cts = "\n\n".join(
+        _gerar_ct_dokuwiki(ct, i + 1) for i, ct in enumerate(analise.casos_teste)
+    )
 
     wiki = f"""====== PLANO DE TESTE ======
 ===== {identificacao} =====

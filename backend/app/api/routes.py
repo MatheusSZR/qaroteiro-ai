@@ -1,3 +1,4 @@
+import logging
 from fastapi import APIRouter, HTTPException, Depends
 from sqlalchemy.orm import Session
 from sqlalchemy import func
@@ -16,6 +17,7 @@ from app.core.database import get_db
 from app.core import config_store
 
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1", tags=["roteiro"])
 analyzer = AnalyzerService()
 
@@ -36,16 +38,45 @@ async def analyze_hu(data: HUInput, db: Session = Depends(get_db)):
                 dokuwiki=resultado.dokuwiki,
                 validacao=resultado.validacao,
             )
-        except Exception as e:
-            print(f"[histórico] Erro ao salvar: {e}")
+        except Exception:
+            logger.exception("Erro ao salvar roteiro no histórico")
 
     return resultado
 
 
+def _valor_meta(meta: dict, chave: str, valor_analise: str, padrao: str) -> str:
+    """Prioriza edição enviada, depois análise da HU e, por fim, o padrão."""
+    valor = meta.get(chave)
+    if isinstance(valor, str) and valor.strip():
+        return valor.strip()
+    if isinstance(valor_analise, str) and valor_analise.strip():
+        return valor_analise.strip()
+    return padrao
+
+
+def _resolver_meta(analise, meta: dict | None = None) -> dict:
+    meta = meta or {}
+    return {
+        "usuario_senha": _valor_meta(
+            meta, "usuario_senha", analise.usuario_senha, "(a preencher)"
+        ),
+        "tipo_demanda": _valor_meta(
+            meta, "tipo_demanda", analise.tipo_demanda, "Nova funcionalidade"
+        ),
+        "tipo_demanda_outros": _valor_meta(
+            meta, "tipo_demanda_outros", analise.tipo_demanda_outros, ""
+        ),
+        "tipo_teste": _valor_meta(
+            meta, "tipo_teste", analise.tipo_teste_sugerido, "Funcional"
+        ),
+    }
+
+
 @router.post("/regenerate", response_model=AnalyzeResponse)
 def regenerate(data: RegenerateInput):
-    jira_wiki = gerar_jira_wiki(data.analise)
-    dokuwiki = gerar_dokuwiki(data.analise)
+    meta = _resolver_meta(data.analise, data.meta)
+    jira_wiki = gerar_jira_wiki(data.analise, meta)
+    dokuwiki = gerar_dokuwiki(data.analise, meta)
     validacao = validar(data.analise, data.hu_original, jira_wiki)
 
     return AnalyzeResponse(
