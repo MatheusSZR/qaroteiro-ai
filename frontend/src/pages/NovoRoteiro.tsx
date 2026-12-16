@@ -77,9 +77,9 @@ const HU_VAZIA: AnaliseHU = {
 };
 
 const META_VAZIA: MetaEditavel = {
-  usuario_senha: '(a preencher)',
-  tipo_demanda: 'Nova funcionalidade',
-  tipo_teste: 'Funcional',
+  usuario_senha: '',
+  tipo_demanda: '',
+  tipo_teste: '',
 };
 
 const TIPOS_TESTE = [
