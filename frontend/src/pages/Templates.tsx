@@ -25,6 +25,7 @@ export function Templates() {
   const [loading, setLoading] = useState(true);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState('');
+  const [confirmarExclusao, setConfirmarExclusao] = useState<number | null>(null);
 
   const carregar = async () => {
     setLoading(true);
@@ -72,11 +73,12 @@ export function Templates() {
     }
   };
 
-  const excluir = async (id: number) => {
-    if (!window.confirm('Excluir este template?')) return;
+  const excluir = async () => {
+    if (confirmarExclusao === null) return;
     try {
-      await api.delete(`/api/v1/templates/${id}`);
-      setItens((atual) => atual.filter((item) => item.id !== id));
+      await api.delete(`/api/v1/templates/${confirmarExclusao}`);
+      setItens((atual) => atual.filter((item) => item.id !== confirmarExclusao));
+      setConfirmarExclusao(null);
     } catch {
       setErro('Não foi possível excluir o template.');
     }
@@ -123,7 +125,7 @@ export function Templates() {
                   <div className="flex flex-wrap items-center gap-2 mt-5">
                     <button onClick={() => usar(item)} className="inline-flex items-center gap-1.5 px-3 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs rounded-lg"><Play className="w-3.5 h-3.5" /> Usar template</button>
                     <button onClick={() => editar(item)} className="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs rounded-lg"><Pencil className="w-3.5 h-3.5" /> Editar</button>
-                    <button onClick={() => void excluir(item.id)} className="p-2 text-slate-400 hover:text-red-600 rounded-lg" aria-label={`Excluir template ${item.nome}`}><Trash2 className="w-4 h-4" /></button>
+                    <button onClick={() => setConfirmarExclusao(item.id)} className="p-2 text-slate-400 hover:text-red-600 rounded-lg" aria-label={`Excluir template ${item.nome}`}><Trash2 className="w-4 h-4" /></button>
                   </div>
                 </article>
               ))}
@@ -132,6 +134,18 @@ export function Templates() {
         </div>
       </main>
 
+      {confirmarExclusao !== null && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 p-4 flex items-center justify-center">
+          <section role="dialog" aria-modal="true" aria-labelledby="template-delete-title" className="w-full max-w-sm bg-white dark:bg-slate-900 rounded-xl p-5 space-y-4">
+            <h2 id="template-delete-title" className="font-semibold text-slate-900 dark:text-slate-100">Excluir template?</h2>
+            <p className="text-sm text-slate-500">Essa ação não poderá ser desfeita.</p>
+            <div className="flex justify-end gap-2">
+              <button onClick={() => setConfirmarExclusao(null)} className="px-3 py-2 text-sm rounded-lg bg-slate-100 dark:bg-slate-800">Cancelar</button>
+              <button onClick={() => void excluir()} className="px-3 py-2 text-sm rounded-lg bg-red-600 text-white">Excluir</button>
+            </div>
+          </section>
+        </div>
+      )}
       {modal && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 p-4 flex items-center justify-center" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setModal(false); }}>
           <form onSubmit={salvar} role="dialog" aria-modal="true" aria-labelledby="template-title" className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white dark:bg-slate-900 rounded-2xl p-6 space-y-4">
